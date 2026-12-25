@@ -32,6 +32,14 @@ function validate(ok, msg) {
 export function solve(
   trees,
   { week = 1, budget = 40000, minimum = 3, transfer = true, stock = [] } = {},
+  {
+    lookup = null,
+    oracle = false,
+    capacityPct = 100,
+    demandPct = 0,
+    promoPct = 0,
+    seasonShift = 0,
+  } = {},
 ) {
   validate(
     Number.isInteger(week) &&
@@ -70,7 +78,7 @@ export function solve(
     );
     overrides.set(key, count);
   }
-  const season = Math.cos(((week - 1) * 2 * Math.PI) / 52);
+  const season = Math.cos(((week - 1 + seasonShift) * 2 * Math.PI) / 52);
   let seed = 9871 * week;
   const rand = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -83,17 +91,24 @@ export function solve(
       shop = {
         id: i + 1,
         city: cities[i % 12],
-        capacity: 260 + ((i * 47) % 160),
+        capacity: Math.round(((260 + ((i * 47) % 160)) * capacityPct) / 100),
         used: 0,
         base: 0,
       };
     shops.push(shop);
     for (let j = 0; j < 8; j++) {
-      const start = overrides.get(i * 8 + j) ?? Math.floor(rand() * 32);
-      const forecast = Math.round(predict(trees, [traffic, j, season]));
+      const generated = Math.floor(rand() * 32);
+      const start = overrides.get(i * 8 + j) ?? generated;
+      const factor = (1 + demandPct / 100) * (1 + promoPct / 100);
       const mu =
         traffic * (1 + (j < 4 ? 0.55 : -0.55) * season) * (j % 2 ? 0.85 : 1.15);
-      const demand = Math.round(mu * (0.78 + 0.44 * rand()));
+      const demand = Math.round(mu * (0.78 + 0.44 * rand()) * factor);
+      const forecast = oracle
+        ? demand
+        : Math.round(
+            (lookup?.[i * 8 + j] ?? predict(trees, [traffic, j, season])) *
+              factor,
+          );
       const qty = Math.max(0, minimum - start);
       shop.used += start + qty;
       left -= qty;

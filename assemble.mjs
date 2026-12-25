@@ -58,6 +58,10 @@ fs.writeFileSync(
       JSON.stringify(trees) +
       ",benchmark=" +
       JSON.stringify(benchmark) +
+      ",past=" +
+      read("history.json") +
+      ",study=" +
+      read("ablation.json") +
       ",html=" +
       JSON.stringify(html),
     read("src/worker.js"),

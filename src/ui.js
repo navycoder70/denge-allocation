@@ -298,3 +298,128 @@ for (const b of document.querySelectorAll("nav button"))
     if (b.dataset.id === "eval") historyView();
   };
 plan();
+
+const methods = {
+  equal: "Eşit dağıtım",
+  mean: "104 haftalık ortalama",
+  seasonal: "Geçen yıl aynı hafta",
+  lightgbm: "LightGBM",
+  transfer: "LightGBM + transfer",
+  oracle: "Gerçek talep · transfersiz",
+  relaxed: "Sınırsız havuz · teorik alt sınır",
+};
+const options = [
+  ["budget", "Depo stoğu", 40000, 0, 150000],
+  ["minimum", "Asgari teşhir", 3, 0, 6],
+  ["capacityPct", "Kapasite (%)", 100, 90, 150],
+  ["promoPct", "Kampanya etkisi (%)", 0, 0, 80],
+  ["demandPct", "Talep değişimi (%)", 0, -40, 80],
+  ["seasonShift", "Sezon kayması (hafta)", 0, -12, 12],
+  ["cost", "Transfer (₺/adet)", 2, 0, 1000],
+];
+$("#scenarios").innerHTML = ["A", "B"]
+  .map(
+    (id, i) =>
+      "<fieldset><legend>Plan " +
+      id +
+      "</legend>" +
+      options
+        .map(
+          ([k, label, value, min, max]) =>
+            "<label>" +
+            label +
+            '<input type=number required name="' +
+            id +
+            k +
+            '" min="' +
+            min +
+            '" max="' +
+            max +
+            '" value="' +
+            value +
+            '"></label>',
+        )
+        .join("") +
+      '<label>Tahmin<select name="' +
+      id +
+      'method"><option value="lightgbm">LightGBM</option><option value="mean">Ortalama</option><option value="seasonal">Mevsimsel</option></select></label><label class="check"><input type=checkbox name="' +
+      id +
+      'transfer" ' +
+      (i ? "checked" : "") +
+      ">Transfer</label></fieldset>",
+  )
+  .join("");
+const compare = $("#compare");
+let change = 0;
+compare.oninput = () => {
+  change++;
+  $("#diff").textContent = "";
+};
+compare.onsubmit = async (e) => {
+  e.preventDefault();
+  const current = ++change;
+  $("#diff").textContent = "Hesaplanıyor…";
+  try {
+    const plans = await Promise.all(
+      ["A", "B"].map(async (id) => {
+        const v = (k) => compare.elements.namedItem(id + k);
+        const input = {
+          week: Number(compare.elements.namedItem("week").value),
+          transfer: v("transfer").checked,
+          method: v("method").value,
+          ...Object.fromEntries(options.map(([k]) => [k, +v(k).value])),
+        };
+        const res = await fetch("/api/scenario", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        });
+        const result = await res.json();
+        if (!res.ok) throw Error(id + " · " + result.error);
+        return result;
+      }),
+    );
+    if (current !== change) return;
+    $("#diff").innerHTML =
+      grid(
+        "Ölçü;Plan A;Plan B;B − A",
+        Object.entries({
+          demand: "Talep",
+          sent: "Sevk",
+          missing: "Açık",
+          excess: "Fazla stok",
+          moves: "Transfer",
+          expense: "Transfer (₺)",
+          fill: "Karşılanan (%)",
+        }).map(([k, name]) => [
+          name,
+          fmt(plans[0][k]),
+          fmt(plans[1][k]),
+          fmt(plans[1][k] - plans[0][k]),
+        ]),
+      ) +
+      "<p>İki planda talep veya sevkiyat farklıysa fark yalnızca modele ait değildir.</p>";
+  } catch (err) {
+    if (current === change) $("#diff").textContent = err.message;
+  }
+};
+async function explain() {
+  const r = await fetch("/api/ablation");
+  if (!r.ok) return;
+  const a = (await r.json()).totals;
+  $("#study").innerHTML =
+    grid(
+      "Yöntem;52 haftalık açık",
+      Object.entries(a).map(([k, v]) => [methods[k], fmt(v)]),
+    ) +
+    "<p>Transfer kapalıyken mevsimsel yöntemden LightGBM’e geçiş " +
+    fmt(a.seasonal - a.lightgbm) +
+    " birim, LightGBM planına transfer eklemek " +
+    fmt(a.lightgbm - a.transfer) +
+    " birim daha az açık üretti. Katkılar bu sıraya bağlıdır.</p>";
+}
+explain().catch(() => {
+  $("#study").textContent = "Ölçümler alınamadı.";
+});
+if (location.hash === "#studio" || location.hash === "#eval")
+  $('nav button[data-id="' + location.hash.slice(1) + '"]').click();

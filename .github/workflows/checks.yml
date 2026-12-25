@@ -10,8 +10,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: mkdir -p worker && npm run build
-      - run: git diff --exit-code -- benchmark.json
+      - run: mkdir -p worker && npm run build && node ablation.mjs
+      - run: git diff --exit-code -- benchmark.json ablation.json
       - run: node api-test.mjs
       - run: node --check src/ui.js
       - if: github.event_name == 'push'

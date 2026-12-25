@@ -31,6 +31,7 @@ export default {
             recent: results.slice(0, 8),
           });
         }
+        if (path === "/api/ablation") return json(study);
         if (path === "/api/benchmark") return json(benchmark);
         if (path === "/")
           return new Response(html, {
@@ -42,7 +43,10 @@ export default {
           });
         return new Response("Not found", { status: 404 });
       }
-      if (path !== "/api/plan" || req.method !== "POST")
+      if (
+        !["/api/plan", "/api/scenario"].includes(path) ||
+        req.method !== "POST"
+      )
         return json({ error: "Yöntem geçersiz." }, 405);
       if (!req.headers.get("content-type")?.startsWith("application/json"))
         return json({ error: "JSON bekleniyor." }, 415);
@@ -55,6 +59,59 @@ export default {
           return json({ error: "Dosya çok büyük." }, 413);
       }
       const input = JSON.parse(body);
+      if (path === "/api/scenario") {
+        if (
+          !input ||
+          typeof input !== "object" ||
+          Array.isArray(input) ||
+          !["lightgbm", "seasonal", "mean"].includes(input.method)
+        )
+          return json({ error: "Tahmin modeli geçersiz." }, 400);
+        const {
+          capacityPct,
+          promoPct,
+          demandPct,
+          seasonShift,
+          cost,
+          method,
+          week,
+          budget,
+          minimum,
+          transfer,
+        } = input;
+        for (const [n, lo, hi] of [
+          [capacityPct, 90, 150],
+          [promoPct, 0, 80],
+          [demandPct, -40, 80],
+          [seasonShift, -12, 12],
+          [cost, 0, 1000],
+          [week, 1, 52],
+          [budget, 0, 150000],
+          [minimum, 0, 6],
+        ])
+          if (!Number.isInteger(n) || n < lo || n > hi)
+            return json({ error: "Senaryo değeri sınır dışında." }, 400);
+        if (typeof transfer !== "boolean")
+          return json({ error: "Transfer seçimi geçersiz." }, 400);
+        const lookup =
+          method === "mean"
+            ? past.mean
+            : method === "seasonal"
+              ? past.seasonal[(week - 1 + seasonShift + 52) % 52]
+              : null;
+        const r = solve(
+          trees,
+          { week, budget, minimum, transfer },
+          { lookup, capacityPct, promoPct, demandPct, seasonShift },
+        );
+        const moves = r.moves.reduce((s, m) => s + m.qty, 0);
+        return json({
+          ...r.plan,
+          moves,
+          expense: moves * cost,
+          fill: 100 * (1 - r.plan.missing / r.plan.demand),
+        });
+      }
       if (
         !input ||
         typeof input !== "object" ||

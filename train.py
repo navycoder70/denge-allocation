@@ -25,3 +25,6 @@ model=lgb.LGBMRegressor(n_estimators=28,num_leaves=12,max_depth=5,learning_rate=
 trees=[compact(t['tree_structure']) for t in model.booster_.dump_model()['tree_info']]
 Path('trees.json').write_text(json.dumps(dict(trees=trees,check=model.booster_.predict(history[0][0][:32]).tolist()),separators=(',',':')))
 
+
+panel = np.stack([b for _, b in history])
+Path('history.json').write_text(json.dumps(dict(mean=np.rint(panel.mean(0)).astype(int).tolist(),seasonal=panel[-52:].tolist()),separators=(',',':')))

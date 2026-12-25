@@ -48,3 +48,24 @@ assert.equal(plan.rows[0].start, 7);
 assert.equal((await call("metrics")).recent[0].id, plan.trace);
 assert.equal((await call("health")).runs, 1);
 assert.equal((await call("benchmark")).length, 52);
+
+const params = {
+  week: 10,
+  budget: 40000,
+  minimum: 3,
+  transfer: true,
+  method: "seasonal",
+  capacityPct: 100,
+  promoPct: 0,
+  demandPct: 0,
+  seasonShift: 0,
+  cost: 2,
+};
+const a = await call("scenario", params);
+assert.equal(a.expense, 2 * a.moves);
+assert.equal(
+  a.demand,
+  (await call("scenario", { ...params, method: "mean" })).demand,
+);
+await call("scenario", { ...params, minimum: 8 }, 400);
+assert.equal((await call("ablation")).results.length, 52);

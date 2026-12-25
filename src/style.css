@@ -331,4 +331,67 @@ select {
     font-size: 13px;
   }
 }
- #map{width:100%;max-width:100%} @media(max-width:560px){#map{aspect-ratio:auto;height:220px}#map button{font-size:12px;padding:4px 2px} #metrics{overflow:auto} .stats>div{padding:12px 9px} }
+#map {
+  width: 100%;
+  max-width: 100%;
+}
+@media (max-width: 560px) {
+  #map {
+    aspect-ratio: auto;
+    height: 220px;
+  }
+  #map button {
+    font-size: 12px;
+    padding: 4px 2px;
+  }
+  #metrics {
+    overflow: auto;
+  }
+  .stats > div {
+    padding: 12px 9px;
+  }
+}
+
+#scenarios {
+  flex-basis: 100%;
+  width: 100%;
+  margin: 0;
+}
+fieldset {
+  min-width: 0;
+  border: 1px solid #c1d5db;
+  border-radius: 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding: 18px;
+}
+legend {
+  font-size: 20px;
+  font-weight: 700;
+}
+#diff {
+  overflow: auto;
+}
+#compare {
+  padding: 10px;
+}
+#study {
+  max-height: none;
+}
+#eval article {
+  margin-bottom: 20px;
+}
+@media (max-width: 600px) {
+  fieldset {
+    grid-template-columns: 1fr;
+  }
+  #compare {
+    padding: 0;
+    border: 0;
+  }
+  nav button {
+    font-size: 13px;
+    padding: 6px;
+  }
+}
