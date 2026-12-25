@@ -1,0 +1,14 @@
+{
+  "name": "denge-allocation",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node assemble.mjs",
+    "test": "node assemble.mjs --test",
+    "db:generate": "drizzle-kit generate"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.10",
+    "drizzle-orm": "0.45.2"
+  }
+}
