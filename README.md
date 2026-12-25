@@ -13,3 +13,5 @@ An independent portfolio experiment with simulated demand and live server infere
 **API** — GET /api/benchmark returns week, baseline shortfall, plan shortfall and shipment count. POST /api/plan accepts JSON such as `{"week":12,"budget":40000,"transfer":true,"minimum":3,"stock":[[1,1,12]]}`. The stock tuple is store ID, SKU and opening inventory. Invalid capacities and duplicate rows return 400. Only synthetic inputs are intended.
 
 **Limits** — Forecast gaps drive deterministic allocation. One additional unit covers one forecast gap until store capacity binds. The shared warehouse pool ignores SKU-specific availability. Transfers are a heuristic, not globally optimized. Independent weeks do not model carryover or freight costs. Next evaluation should isolate transfer effects, SKU supply and logistics costs.
+
+[Watch the narrated-by-captions demo (64 seconds)](https://raw.githubusercontent.com/navycoder70/denge-allocation/main/docs/demo.mp4)
